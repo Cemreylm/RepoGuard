@@ -3,15 +3,10 @@ import json
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError, URLError
 
-
 API_URL = "https://api.github.com"
 
 
-def analyze_github_repository(owner, repo):
-    """Analyze a public GitHub repository."""
-
-    url = f"{API_URL}/repos/{owner}/{repo}"
-
+def get_github_data(url):
     request = Request(
         url,
         headers={
@@ -20,22 +15,16 @@ def analyze_github_repository(owner, repo):
         }
     )
 
+    with urlopen(request, timeout=15) as response:
+        return json.loads(response.read().decode("utf-8"))
+
+
+def analyze_github_repository(owner, repo):
+    url = f"{API_URL}/repos/{owner}/{repo}"
+
     try:
-        with urlopen(request, timeout=15) as response:
-            metadata = json.loads(response.read().decode("utf-8"))
-
-        contents_url = f"{url}/contents"
-
-        contents_request = Request(
-            contents_url,
-            headers={
-                "Accept": "application/vnd.github+json",
-                "User-Agent": "RepoGuard"
-            }
-        )
-
-        with urlopen(contents_request, timeout=15) as response:
-            contents = json.loads(response.read().decode("utf-8"))
+        metadata = get_github_data(url)
+        contents = get_github_data(f"{url}/contents")
 
         files = {
             item["name"].lower(): item["type"]
@@ -49,37 +38,72 @@ def analyze_github_repository(owner, repo):
             ),
             "LICENSE": any(
                 name.startswith(("license", "copying"))
-                for name in files
+                and kind == "file"
+                for name, kind in files.items()
             ),
-            ".gitignore": ".gitignore" in files,
+            ".gitignore": files.get(".gitignore") == "file",
             "tests folder": files.get("tests") == "dir"
         }
 
-        passed = sum(checks.values())
-        score = int((passed / len(checks)) * 100)
+        recommendations = {
+            "README": "Add a README with usage instructions.",
+            "LICENSE": "Choose and add an open-source license.",
+            ".gitignore": "Add a .gitignore file.",
+            "tests folder": "Add automated tests."
+        }
 
-        print("\n===== REPOGUARD GITHUB ANALYSIS =====")
+        score = int(sum(checks.values()) / len(checks) * 100)
+
+        print("\n===== REPOGUARD ANALYSIS =====")
         print(f"Repository: {metadata['full_name']}")
+        print(f"Description: {metadata.get('description') or 'Missing'}")
+        print(f"Language: {metadata.get('language') or 'Unknown'}")
         print(f"Stars: {metadata['stargazers_count']}")
         print(f"Forks: {metadata['forks_count']}")
+        print(f"Open issues and PRs: {metadata['open_issues_count']}")
+        print(f"Created: {metadata['created_at']}")
+        print(f"Updated: {metadata['updated_at']}")
+        print(f"Archived: {metadata['archived']}")
+
+        print("\n===== HEALTH CHECKS =====")
 
         for name, result in checks.items():
             status = "[OK]" if result else "[MISSING]"
             print(f"{status} {name}")
 
-        print("------------------------------------")
-        print(f"Repository Health Score: {score}/100")
+        print(f"\nRepository Health Score: {score}/100")
+
+        print("\n===== RECOMMENDATIONS =====")
+
+        suggestions = []
+
+        for name, result in checks.items():
+            if not result:
+                suggestions.append(recommendations[name])
+
+        if not metadata.get("description"):
+            suggestions.append("Add a repository description.")
+
+        if metadata.get("archived"):
+            suggestions.append("This repository is archived.")
+
+        if suggestions:
+            for suggestion in suggestions:
+                print(f"- {suggestion}")
+        else:
+            print("All basic checks passed!")
 
         return {
             "score": score,
             "checks": checks,
-            "repository": metadata["full_name"]
+            "repository": metadata["full_name"],
+            "recommendations": suggestions
         }
 
     except HTTPError as error:
         if error.code == 404:
             print("Repository not found or not public.")
-        elif error.code == 403:
+        elif error.code in (403, 429):
             print("GitHub API rate limit or access restriction.")
         else:
             print(f"GitHub API error: {error.code}")

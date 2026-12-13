@@ -4,7 +4,7 @@ from repoguard.github_api import analyze_github_repository
 
 def main():
     print("================================")
-    print("       REPOGUARD v0.3")
+    print("       REPOGUARD v0.4"
     print("================================")
 
     owner = input("GitHub username: ").strip()

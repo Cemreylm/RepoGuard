@@ -272,6 +272,26 @@
             color: var(--muted);
         }
 
+        .overview-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 14px;
+            margin: 20px 0;
+        }
+        .overview-item {
+            background: #080d19;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 18px;
+            overflow-wrap: anywhere;
+        }
+        .overview-item strong {
+            display: block;
+            margin-top: 10px;
+            font-size: 22px;
+            color: var(--primary);
+        }
+
         .score-grid {
             display: grid;
             grid-template-columns: repeat(2, 1fr);
@@ -522,7 +542,7 @@
         </a>
 
         <div class="nav-right">
-            <span class="version">v0.7</span>
+            <span class="version">v0.8</span>
             <a class="github-link"
                href="https://github.com/Cemreylm/RepoGuard">
                 GitHub ↗
@@ -592,6 +612,34 @@
             <span class="muted">REPOSITORY ANALYSIS REPORT</span>
             <h2>{{ result.repository }}</h2>
         </div>
+
+        {% if result.stars is defined %}
+        <div class="card">
+            <h3>Repository Overview</h3>
+            {% if result.description %}<p class="muted">{{ result.description }}</p>{% endif %}
+            <div class="overview-grid">
+                {% for label, value in [
+                    ("Stars", result.stars),
+                    ("Forks", result.forks),
+                    ("Language", result.language),
+                    ("Open Issues & PRs", result.open_issues),
+                    ("Default Branch", result.default_branch or "Unknown"),
+                    ("Activity", result.activity)
+                ] %}
+                <div class="overview-item">
+                    <span class="muted">{{ label }}</span>
+                    <strong>{{ value }}</strong>
+                </div>
+                {% endfor %}
+            </div>
+            <div class="check"><span>GitHub Actions workflows</span><span>{{ "Detected" if result.has_ci else "Not detected" }}</span></div>
+            <div class="check"><span>Repository entries scanned</span><span>{{ result.files_scanned }}</span></div>
+            <div class="check"><span>Last push (UTC)</span><span>{{ result.pushed_at[:10] if result.pushed_at else "Unknown" }}</span></div>
+        </div>
+        {% endif %}
+        {% if result.scan_complete is defined and not result.scan_complete %}
+        <div class="error" role="alert">Incomplete scan: GitHub truncated the repository tree. Scores are provisional; undetected files may exist.</div>
+        {% endif %}
 
         <div class="score-grid">
 
@@ -671,7 +719,7 @@
                     {% if passed %}
                         <span class="status passed">✓ Passed</span>
                     {% else %}
-                        <span class="status missing">✕ Missing</span>
+                        <span class="status missing">✕ Not detected</span>
                     {% endif %}
                 </div>
             {% endfor %}
@@ -688,7 +736,7 @@
                     {% if passed %}
                         <span class="status passed">✓ Passed</span>
                     {% else %}
-                        <span class="status missing">✕ Missing</span>
+                        <span class="status missing">✕ Not detected</span>
                     {% endif %}
                 </div>
             {% endfor %}
@@ -720,7 +768,7 @@
 
             <p class="disclaimer">
                 These scores measure basic repository structure
-                and community documentation in the root directory.
+                and community documentation in supported locations. Test and workflow detection is heuristic.
                 They do not measure code quality or detect
                 security vulnerabilities.
             </p>

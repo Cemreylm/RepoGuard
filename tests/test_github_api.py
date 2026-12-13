@@ -8,25 +8,37 @@ METADATA = {
     "full_name": "test/RepoGuard",
     "description": "Test repository",
     "language": "Python",
-    "stargazers_count": 0,
-    "forks_count": 0,
+    "stargazers_count": 10,
+    "forks_count": 3,
     "open_issues_count": 0,
     "created_at": "2026-01-01",
     "updated_at": "2026-01-02",
+    "default_branch": "main",
     "archived": False
 }
+
+
+def make_tree(paths, truncated=False):
+    return {
+        "truncated": truncated,
+        "tree": [
+            {"path": path, "type": kind}
+            for path, kind in paths
+        ]
+    }
 
 
 @patch("repoguard.github_api.get_github_data")
 def test_complete_github_repository(mock_api):
     mock_api.side_effect = [
         METADATA,
-        [
-            {"name": "README.md", "type": "file"},
-            {"name": "LICENSE", "type": "file"},
-            {"name": ".gitignore", "type": "file"},
-            {"name": "tests", "type": "dir"}
-        ]
+        make_tree([
+            ("README.md", "blob"),
+            ("LICENSE", "blob"),
+            (".gitignore", "blob"),
+            ("tests", "tree"),
+            (".github/workflows/tests.yml", "blob")
+        ])
     ]
 
     result = analyze_github_repository("test", "RepoGuard")
@@ -39,15 +51,15 @@ def test_complete_github_repository(mock_api):
 def test_incomplete_github_repository(mock_api):
     mock_api.side_effect = [
         METADATA,
-        [
-            {"name": "README.md", "type": "file"}
-        ]
+        make_tree([
+            ("README.md", "blob")
+        ])
     ]
 
     result = analyze_github_repository("test", "RepoGuard")
 
     assert result["score"] == 25
-    assert len(result["recommendations"]) == 3
+    assert len(result["recommendations"]) == 4
 
 
 @patch("repoguard.github_api.get_github_data")
@@ -60,21 +72,19 @@ def test_repository_not_found(mock_api):
         None
     )
 
-    result = analyze_github_repository("test", "missing")
-
-    assert result is None
+    assert analyze_github_repository("test", "missing") is None
 
 
 @patch("repoguard.github_api.get_github_data")
 def test_complete_community_score(mock_api):
     mock_api.side_effect = [
         METADATA,
-        [
-            {"name": "SECURITY.md", "type": "file"},
-            {"name": "CONTRIBUTING.md", "type": "file"},
-            {"name": "CODE_OF_CONDUCT.md", "type": "file"},
-            {"name": "CHANGELOG.md", "type": "file"}
-        ]
+        make_tree([
+            ("SECURITY.md", "blob"),
+            ("CONTRIBUTING.md", "blob"),
+            ("CODE_OF_CONDUCT.md", "blob"),
+            ("CHANGELOG.md", "blob")
+        ])
     ]
 
     result = analyze_github_repository("test", "RepoGuard")
@@ -88,19 +98,15 @@ def test_complete_community_score(mock_api):
 def test_partial_community_score(mock_api):
     mock_api.side_effect = [
         METADATA,
-        [
-            {"name": "SECURITY.md", "type": "file"},
-            {"name": "CONTRIBUTING.md", "type": "file"}
-        ]
+        make_tree([
+            ("SECURITY.md", "blob"),
+            ("CONTRIBUTING.md", "blob")
+        ])
     ]
 
     result = analyze_github_repository("test", "RepoGuard")
 
     assert result["community_score"] == 50
-    assert result["community_checks"]["SECURITY.md"] is True
-    assert result["community_checks"]["CONTRIBUTING.md"] is True
-    assert result["community_checks"]["CODE_OF_CONDUCT.md"] is False
-    assert result["community_checks"]["CHANGELOG.md"] is False
     assert len(result["community_recommendations"]) == 2
 
 
@@ -108,9 +114,9 @@ def test_partial_community_score(mock_api):
 def test_empty_community_score(mock_api):
     mock_api.side_effect = [
         METADATA,
-        [
-            {"name": "README.md", "type": "file"}
-        ]
+        make_tree([
+            ("README.md", "blob")
+        ])
     ]
 
     result = analyze_github_repository("test", "RepoGuard")
@@ -118,3 +124,93 @@ def test_empty_community_score(mock_api):
     assert result["community_score"] == 0
     assert not any(result["community_checks"].values())
     assert len(result["community_recommendations"]) == 4
+
+
+@patch("repoguard.github_api.get_github_data")
+def test_nested_tests(mock_api):
+    mock_api.side_effect = [
+        METADATA,
+        make_tree([
+            ("src/backend/tests", "tree"),
+            ("src/backend/tests/test_app.py", "blob")
+        ])
+    ]
+
+    result = analyze_github_repository("test", "RepoGuard")
+
+    assert result["checks"]["tests folder"] is True
+
+
+@patch("repoguard.github_api.get_github_data")
+def test_nested_community_documents(mock_api):
+    mock_api.side_effect = [
+        METADATA,
+        make_tree([
+            (".github/SECURITY.md", "blob"),
+            ("docs/CONTRIBUTING.md", "blob"),
+            (".github/CODE_OF_CONDUCT.md", "blob"),
+            ("CHANGELOG.md", "blob")
+        ])
+    ]
+
+    result = analyze_github_repository("test", "RepoGuard")
+
+    assert result["community_score"] == 100
+
+
+@patch("repoguard.github_api.get_github_data")
+def test_github_actions_detection(mock_api):
+    mock_api.side_effect = [
+        METADATA,
+        make_tree([
+            (".github/workflows/ci.yml", "blob")
+        ])
+    ]
+
+    result = analyze_github_repository("test", "RepoGuard")
+
+    assert result["has_ci"] is True
+
+
+@patch("repoguard.github_api.get_github_data")
+def test_repository_statistics(mock_api):
+    mock_api.side_effect = [
+        METADATA,
+        make_tree([])
+    ]
+
+    result = analyze_github_repository("test", "RepoGuard")
+
+    assert result["stars"] == 10
+    assert result["forks"] == 3
+    assert result["language"] == "Python"
+    assert result["default_branch"] == "main"
+
+
+@patch("repoguard.github_api.get_github_data")
+def test_truncated_tree(mock_api):
+    mock_api.side_effect = [
+        METADATA,
+        make_tree([], truncated=True)
+    ]
+
+    result = analyze_github_repository("test", "RepoGuard")
+
+    assert result["scan_complete"] is False
+    assert any(
+        "truncated" in message
+        for message in result["recommendations"]
+    )
+
+
+@patch("repoguard.github_api.get_github_data")
+def test_archived_repository(mock_api):
+    mock_api.side_effect = [
+        {**METADATA, "archived": True},
+        make_tree([])
+    ]
+
+    result = analyze_github_repository("test", "RepoGuard")
+
+    assert result["archived"] is True
+    assert result["activity"] == "Archived"

@@ -1,0 +1,274 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RepoGuard - Repository Health Analyzer</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #0d1117;
+            color: #e6edf3;
+        }
+
+        .container {
+            max-width: 850px;
+            margin: 60px auto;
+            padding: 20px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 35px;
+        }
+
+        h1 {
+            font-size: 48px;
+            color: #58a6ff;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            color: #8b949e;
+        }
+
+        .card {
+            background: #161b22;
+            border: 1px solid #30363d;
+            border-radius: 16px;
+            padding: 25px;
+            margin-bottom: 20px;
+        }
+
+        input {
+            width: 100%;
+            padding: 16px;
+            background: #0d1117;
+            border: 1px solid #30363d;
+            border-radius: 8px;
+            color: white;
+            font-size: 16px;
+        }
+
+        button {
+            width: 100%;
+            padding: 15px;
+            margin-top: 15px;
+            border: none;
+            border-radius: 8px;
+            background: #238636;
+            color: white;
+            font-size: 17px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #2ea043;
+        }
+
+        .score {
+            width: 160px;
+            height: 160px;
+            margin: 25px auto;
+            border-radius: 50%;
+            display: grid;
+            place-items: center;
+        }
+
+        .score-inner {
+            width: 140px;
+            height: 140px;
+            background: #161b22;
+            border-radius: 50%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .score-number {
+            font-size: 40px;
+            font-weight: bold;
+        }
+
+        .score-label {
+            color: #8b949e;
+            font-size: 12px;
+        }
+
+        .check {
+            padding: 15px 0;
+            border-bottom: 1px solid #30363d;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .success {
+            color: #3fb950;
+        }
+
+        .missing {
+            color: #f85149;
+        }
+
+        .error {
+            padding: 15px;
+            background: #30191d;
+            border: 1px solid #f85149;
+            border-radius: 8px;
+            color: #ff7b72;
+        }
+
+        .recommendation {
+            padding: 12px;
+            background: #0d1117;
+            border-left: 3px solid #58a6ff;
+            margin: 10px 0;
+            border-radius: 4px;
+        }
+
+        footer {
+            text-align: center;
+            color: #8b949e;
+            padding: 25px;
+        }
+
+        a {
+            color: #58a6ff;
+            text-decoration: none;
+        }
+
+        h2 {
+            overflow-wrap: anywhere;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <header>
+        <h1>RepoGuard</h1>
+        <p class="subtitle">
+            Open Source Repository Health Analyzer
+        </p>
+        <p class="subtitle">Version 0.6</p>
+    </header>
+
+    <div class="card">
+
+        <form method="POST">
+            <input
+                type="url"
+                name="url"
+                aria-label="GitHub repository URL"
+                placeholder="https://github.com/username/repository"
+                value="{{ url }}"
+                required
+            >
+
+            <button type="submit">
+                Analyze Repository
+            </button>
+        </form>
+
+    </div>
+
+    {% if error %}
+        <div class="error" role="alert">
+            {{ error }}
+        </div>
+    {% endif %}
+
+    {% if result %}
+
+    <div class="card">
+
+        <h2>{{ result.repository }}</h2>
+
+        <div class="score"
+             style="background: conic-gradient(
+             #3fb950 {{ result.score }}%,
+             #30363d 0);">
+
+            <div class="score-inner">
+                <span class="score-number">
+                    {{ result.score }}/100
+                </span>
+
+                <span class="score-label">
+                    HEALTH SCORE
+                </span>
+            </div>
+
+        </div>
+
+        <h3>Repository Health Checks</h3>
+
+        {% for name, passed in result.checks.items() %}
+
+        <div class="check">
+
+            <span>{{ name }}</span>
+
+            {% if passed %}
+                <span class="success">✔ Passed</span>
+            {% else %}
+                <span class="missing">✖ Missing</span>
+            {% endif %}
+
+        </div>
+
+        {% endfor %}
+
+    </div>
+
+    <div class="card">
+
+        <h3>Recommendations</h3>
+
+        {% for recommendation in result.recommendations %}
+
+        <div class="recommendation">
+            {{ recommendation }}
+        </div>
+
+        {% else %}
+
+        <p class="success">
+            All basic checks passed!
+        </p>
+
+        {% endfor %}
+
+        <p class="subtitle">
+            This score measures basic repository structure,
+            not code quality or security.
+        </p>
+
+    </div>
+
+    {% endif %}
+
+    <footer>
+        RepoGuard · MIT License
+        <br><br>
+        Developed by Cemreylm
+        <br><br>
+        <a href="https://github.com/Cemreylm/RepoGuard">
+            View on GitHub
+        </a>
+    </footer>
+
+</div>
+
+</body>
+</html>

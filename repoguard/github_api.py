@@ -1,4 +1,3 @@
-
 import json
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError, URLError
@@ -45,6 +44,13 @@ def analyze_github_repository(owner, repo):
             "tests folder": files.get("tests") == "dir"
         }
 
+        community_checks = {
+            "SECURITY.md": files.get("security.md") == "file",
+            "CONTRIBUTING.md": files.get("contributing.md") == "file",
+            "CODE_OF_CONDUCT.md": files.get("code_of_conduct.md") == "file",
+            "CHANGELOG.md": files.get("changelog.md") == "file"
+        }
+
         recommendations = {
             "README": "Add a README with usage instructions.",
             "LICENSE": "Choose and add an open-source license.",
@@ -52,7 +58,18 @@ def analyze_github_repository(owner, repo):
             "tests folder": "Add automated tests."
         }
 
+        community_recommendations = {
+            "SECURITY.md": "Add a security vulnerability reporting policy.",
+            "CONTRIBUTING.md": "Add contribution guidelines.",
+            "CODE_OF_CONDUCT.md": "Add a community code of conduct.",
+            "CHANGELOG.md": "Add a changelog to track releases."
+        }
+
         score = int(sum(checks.values()) / len(checks) * 100)
+
+        community_score = int(
+            sum(community_checks.values()) / len(community_checks) * 100
+        )
 
         print("\n===== REPOGUARD ANALYSIS =====")
         print(f"Repository: {metadata['full_name']}")
@@ -73,13 +90,28 @@ def analyze_github_repository(owner, repo):
 
         print(f"\nRepository Health Score: {score}/100")
 
+        print("\n===== SECURITY & COMMUNITY CHECKS =====")
+
+        for name, result in community_checks.items():
+            status = "[OK]" if result else "[MISSING]"
+            print(f"{status} {name}")
+
+        print(f"\nCommunity Score: {community_score}/100")
+
         print("\n===== RECOMMENDATIONS =====")
 
         suggestions = []
+        community_suggestions = []
 
         for name, result in checks.items():
             if not result:
                 suggestions.append(recommendations[name])
+
+        for name, result in community_checks.items():
+            if not result:
+                community_suggestions.append(
+                    community_recommendations[name]
+                )
 
         if not metadata.get("description"):
             suggestions.append("Add a repository description.")
@@ -87,17 +119,22 @@ def analyze_github_repository(owner, repo):
         if metadata.get("archived"):
             suggestions.append("This repository is archived.")
 
-        if suggestions:
-            for suggestion in suggestions:
+        all_suggestions = suggestions + community_suggestions
+
+        if all_suggestions:
+            for suggestion in all_suggestions:
                 print(f"- {suggestion}")
         else:
-            print("All basic checks passed!")
+            print("All checks passed!")
 
         return {
             "score": score,
             "checks": checks,
             "repository": metadata["full_name"],
-            "recommendations": suggestions
+            "recommendations": suggestions,
+            "community_score": community_score,
+            "community_checks": community_checks,
+            "community_recommendations": community_suggestions
         }
 
     except HTTPError as error:

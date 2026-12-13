@@ -1,92 +1,322 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>RepoGuard - Repository Health Analyzer</title>
+    <meta name="description" content="Analyze GitHub repository health and community standards with RepoGuard.">
+    <title>RepoGuard — GitHub Repository Analyzer</title>
 
     <style>
+        :root {
+            --bg: #080d19;
+            --card: #111827;
+            --border: #253047;
+            --text: #f1f5f9;
+            --muted: #94a3b8;
+            --primary: #818cf8;
+            --green: #34d399;
+            --red: #fb7185;
+        }
+
         * {
             box-sizing: border-box;
         }
 
+        html {
+            scroll-behavior: smooth;
+        }
+
         body {
             margin: 0;
-            font-family: Arial, sans-serif;
-            background: #0d1117;
-            color: #e6edf3;
+            font-family: Inter, system-ui, -apple-system, sans-serif;
+            color: var(--text);
+            background:
+                radial-gradient(ellipse at 50% 0%,
+                #20204a 0%, transparent 45%),
+                var(--bg);
+            min-height: 100vh;
+        }
+
+        a {
+            color: inherit;
+            text-decoration: none;
+        }
+
+        nav {
+            border-bottom: 1px solid var(--border);
+            background: rgba(8, 13, 25, .85);
+            backdrop-filter: blur(16px);
+        }
+
+        .navbar {
+            max-width: 1150px;
+            margin: auto;
+            padding: 20px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 15px;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 22px;
+            font-weight: 800;
+        }
+
+        .logo {
+            display: grid;
+            place-items: center;
+            width: 42px;
+            height: 42px;
+            background: linear-gradient(135deg, #6366f1, #a855f7);
+            border-radius: 12px;
+            box-shadow: 0 0 25px #6366f144;
+        }
+
+        .nav-right {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .version {
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        .github-link {
+            border: 1px solid var(--border);
+            padding: 10px 16px;
+            border-radius: 10px;
+            transition: .2s;
+        }
+
+        .github-link:hover {
+            background: #202a40;
         }
 
         .container {
-            max-width: 850px;
-            margin: 60px auto;
-            padding: 20px;
+            max-width: 1050px;
+            margin: auto;
+            padding: 24px;
         }
 
-        header {
+        .hero {
             text-align: center;
-            margin-bottom: 35px;
+            padding: 75px 0 35px;
+            animation: appear .6s ease;
+        }
+
+        .eyebrow {
+            display: inline-block;
+            color: #a5b4fc;
+            background: #6366f115;
+            border: 1px solid #6366f144;
+            padding: 8px 16px;
+            border-radius: 30px;
+            font-size: 12px;
+            letter-spacing: 1px;
         }
 
         h1 {
-            font-size: 48px;
-            color: #58a6ff;
-            margin-bottom: 10px;
+            font-size: clamp(38px, 6vw, 68px);
+            letter-spacing: -3px;
+            line-height: 1.1;
+            margin: 24px 0;
         }
 
-        .subtitle {
-            color: #8b949e;
+        .gradient-text {
+            background: linear-gradient(90deg, #818cf8, #c084fc);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        .hero p {
+            color: var(--muted);
+            max-width: 620px;
+            margin: 0 auto;
+            line-height: 1.8;
+            font-size: 17px;
         }
 
         .card {
-            background: #161b22;
-            border: 1px solid #30363d;
-            border-radius: 16px;
-            padding: 25px;
-            margin-bottom: 20px;
+            background: rgba(17, 24, 39, .92);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 26px;
+            margin-bottom: 22px;
+            box-shadow: 0 12px 40px #00000015;
+        }
+
+        .search-card {
+            max-width: 850px;
+            margin: 20px auto 40px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 12px;
+            font-size: 14px;
+            color: var(--muted);
+        }
+
+        .search-row {
+            display: flex;
+            gap: 12px;
         }
 
         input {
             width: 100%;
-            padding: 16px;
-            background: #0d1117;
-            border: 1px solid #30363d;
-            border-radius: 8px;
+            min-width: 0;
+            background: #080d19;
+            border: 1px solid var(--border);
             color: white;
-            font-size: 16px;
+            padding: 17px;
+            border-radius: 12px;
+            font-size: 15px;
+            outline: none;
+            transition: .2s;
+        }
+
+        input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 4px #6366f122;
         }
 
         button {
-            width: 100%;
-            padding: 15px;
-            margin-top: 15px;
-            border: none;
-            border-radius: 8px;
-            background: #238636;
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
             color: white;
-            font-size: 17px;
+            border: none;
+            padding: 16px 24px;
+            border-radius: 12px;
+            font-size: 15px;
+            font-weight: 700;
             cursor: pointer;
+            white-space: nowrap;
+            transition: .2s;
         }
 
         button:hover {
-            background: #2ea043;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px #6366f144;
         }
 
-        .score {
-            width: 160px;
-            height: 160px;
-            margin: 25px auto;
-            border-radius: 50%;
+        button:disabled {
+            opacity: .65;
+            cursor: wait;
+            transform: none;
+        }
+
+        .hint {
+            color: var(--muted);
+            font-size: 12px;
+            margin-top: 15px;
+        }
+
+        .features {
             display: grid;
-            place-items: center;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+            margin-bottom: 45px;
         }
 
-        .score-inner {
-            width: 140px;
-            height: 140px;
-            background: #161b22;
-            border-radius: 50%;
+        .feature {
+            padding: 24px;
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            background: #11182788;
+            transition: .25s;
+        }
+
+        .feature:hover {
+            transform: translateY(-5px);
+            border-color: var(--primary);
+        }
+
+        .feature-icon {
+            font-size: 26px;
+            margin-bottom: 15px;
+        }
+
+        .feature h3 {
+            margin: 0 0 10px;
+            font-size: 17px;
+        }
+
+        .feature p {
+            color: var(--muted);
+            font-size: 14px;
+            line-height: 1.7;
+            margin: 0;
+        }
+
+        .report {
+            animation: appear .5s ease;
+        }
+
+        .report-header {
+            margin: 35px 0 24px;
+        }
+
+        .report-header h2 {
+            font-size: 28px;
+            overflow-wrap: anywhere;
+            margin: 8px 0;
+        }
+
+        .muted {
+            color: var(--muted);
+        }
+
+        .score-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+        }
+
+        .score-card {
+            text-align: center;
+        }
+
+        .score-card h3 {
+            color: var(--muted);
+            font-size: 15px;
+            font-weight: 500;
+        }
+
+        .score-ring {
+            position: relative;
+            width: 180px;
+            height: 180px;
+            margin: 25px auto;
+        }
+
+        .score-ring svg {
+            width: 100%;
+            height: 100%;
+            transform: rotate(-90deg);
+        }
+
+        .ring-track {
+            fill: none;
+            stroke: #253047;
+            stroke-width: 10;
+        }
+
+        .ring-progress {
+            fill: none;
+            stroke-width: 10;
+            stroke-linecap: round;
+            animation: draw 1.4s ease-out both;
+        }
+
+        .score-content {
+            position: absolute;
+            inset: 0;
             display: flex;
             flex-direction: column;
             align-items: center;
@@ -94,92 +324,254 @@
         }
 
         .score-number {
-            font-size: 40px;
-            font-weight: bold;
+            font-size: 46px;
+            font-weight: 800;
+            letter-spacing: -2px;
         }
 
         .score-label {
-            color: #8b949e;
-            font-size: 12px;
+            font-size: 11px;
+            color: var(--muted);
+            letter-spacing: 1px;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+        }
+
+        .stat-number {
+            font-size: 32px;
+            font-weight: 800;
+            margin-bottom: 6px;
         }
 
         .check {
-            padding: 15px 0;
-            border-bottom: 1px solid #30363d;
             display: flex;
             justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            padding: 17px 0;
+            border-bottom: 1px solid var(--border);
+            font-size: 14px;
+            overflow-wrap: anywhere;
         }
 
-        .success {
-            color: #3fb950;
+        .check:last-child {
+            border-bottom: 0;
+        }
+
+        .status {
+            padding: 6px 12px;
+            border-radius: 7px;
+            font-size: 12px;
+            white-space: nowrap;
+        }
+
+        .passed {
+            background: #34d39915;
+            color: var(--green);
         }
 
         .missing {
-            color: #f85149;
-        }
-
-        .error {
-            padding: 15px;
-            background: #30191d;
-            border: 1px solid #f85149;
-            border-radius: 8px;
-            color: #ff7b72;
+            background: #fb718515;
+            color: var(--red);
         }
 
         .recommendation {
-            padding: 12px;
-            background: #0d1117;
-            border-left: 3px solid #58a6ff;
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            padding: 15px;
+            background: #080d19;
+            border: 1px solid var(--border);
+            border-radius: 10px;
             margin: 10px 0;
-            border-radius: 4px;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .arrow {
+            color: var(--primary);
+            font-weight: bold;
+        }
+
+        .error {
+            background: #fb718515;
+            color: var(--red);
+            border: 1px solid #fb718544;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 25px;
+        }
+
+        .disclaimer {
+            color: var(--muted);
+            font-size: 12px;
+            line-height: 1.8;
+            margin-top: 25px;
         }
 
         footer {
             text-align: center;
-            color: #8b949e;
-            padding: 25px;
+            border-top: 1px solid var(--border);
+            padding: 35px 20px;
+            color: var(--muted);
+            font-size: 13px;
+            line-height: 2;
         }
 
-        a {
-            color: #58a6ff;
-            text-decoration: none;
+        footer a {
+            color: var(--primary);
         }
 
-        h2 {
-            overflow-wrap: anywhere;
+        .spinner {
+            display: none;
+            width: 16px;
+            height: 16px;
+            border: 2px solid #ffffff55;
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin .7s linear infinite;
+            vertical-align: middle;
+            margin-right: 8px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        @keyframes appear {
+            from {
+                opacity: 0;
+                transform: translateY(15px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes draw {
+            from { stroke-dasharray: 0 100; }
+        }
+
+        @media (max-width: 650px) {
+            .container {
+                padding: 16px;
+            }
+
+            .navbar {
+                padding: 16px;
+            }
+
+            .hero {
+                padding-top: 45px;
+            }
+
+            .search-row {
+                flex-direction: column;
+            }
+
+            .features, .score-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .card {
+                padding: 20px;
+            }
+
+            .version {
+                display: none;
+            }
+
+            .brand {
+                font-size: 18px;
+            }
+
+            h1 {
+                letter-spacing: -1.5px;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation: none !important;
+                transition: none !important;
+                scroll-behavior: auto !important;
+            }
         }
     </style>
 </head>
 
 <body>
 
-<div class="container">
+<nav>
+    <div class="navbar">
+        <a href="/" class="brand">
+            <span class="logo">
+                <svg width="26" height="26" viewBox="0 0 24 24"
+                     fill="none" stroke="white" stroke-width="2"
+                     stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z"/>
+                    <path d="m9 12 2 2 4-4"/>
+                </svg>
+            </span>
+            RepoGuard
+        </a>
 
-    <header>
-        <h1>RepoGuard</h1>
-        <p class="subtitle">
-            Open Source Repository Health Analyzer
+        <div class="nav-right">
+            <span class="version">v0.7</span>
+            <a class="github-link"
+               href="https://github.com/Cemreylm/RepoGuard">
+                GitHub ↗
+            </a>
+        </div>
+    </div>
+</nav>
+
+<main class="container">
+
+    <section class="hero">
+        <span class="eyebrow">OPEN SOURCE DEVELOPER TOOL</span>
+
+        <h1>
+            Build better repositories.<br>
+            <span class="gradient-text">Start with RepoGuard.</span>
+        </h1>
+
+        <p>
+            Analyze your GitHub repository health,
+            discover missing community documentation,
+            and get actionable recommendations in seconds.
         </p>
-        <p class="subtitle">Version 0.6</p>
-    </header>
+    </section>
 
-    <div class="card">
+    <div class="card search-card">
+        <form method="POST" id="analyzeForm">
+            <label for="url">GitHub Repository URL</label>
 
-        <form method="POST">
-            <input
-                type="url"
-                name="url"
-                aria-label="GitHub repository URL"
-                placeholder="https://github.com/username/repository"
-                value="{{ url }}"
-                required
-            >
+            <div class="search-row">
+                <input
+                    id="url"
+                    type="url"
+                    name="url"
+                    placeholder="https://github.com/username/repository"
+                    value="{{ url }}"
+                    required
+                >
 
-            <button type="submit">
-                Analyze Repository
-            </button>
+                <button type="submit" id="analyzeButton">
+                    <span class="spinner" id="spinner"></span>
+                    <span id="buttonText">Analyze Repository →</span>
+                </button>
+            </div>
+
+            <div class="hint" id="formStatus" role="status">
+                Free to use · No account required · Public repositories
+            </div>
         </form>
-
     </div>
 
     {% if error %}
@@ -190,85 +582,228 @@
 
     {% if result %}
 
-    <div class="card">
+    {% set community_score = result.community_score | default(0) %}
+    {% set community_checks = result.community_checks | default({}) %}
+    {% set community_recommendations = result.community_recommendations | default([]) %}
 
-        <h2>{{ result.repository }}</h2>
+    <section class="report" id="report">
 
-        <div class="score"
-             style="background: conic-gradient(
-             #3fb950 {{ result.score }}%,
-             #30363d 0);">
+        <div class="report-header">
+            <span class="muted">REPOSITORY ANALYSIS REPORT</span>
+            <h2>{{ result.repository }}</h2>
+        </div>
 
-            <div class="score-inner">
-                <span class="score-number">
-                    {{ result.score }}/100
-                </span>
+        <div class="score-grid">
 
-                <span class="score-label">
-                    HEALTH SCORE
-                </span>
+            <div class="card score-card">
+                <h3>Repository Health</h3>
+
+                <div class="score-ring">
+                    <svg viewBox="0 0 120 120">
+                        <circle class="ring-track"
+                                cx="60" cy="60" r="50"/>
+                        <circle class="ring-progress"
+                                cx="60" cy="60" r="50"
+                                stroke="#34d399"
+                                pathLength="100"
+                                stroke-dasharray="{{ result.score }} 100"
+                                style="{% if result.score == 0 %}opacity:0{% endif %}"/>
+                    </svg>
+
+                    <div class="score-content">
+                        <span class="score-number">{{ result.score }}</span>
+                        <span class="score-label">OUT OF 100</span>
+                    </div>
+                </div>
+
+                <span class="muted">Essential repository files</span>
+            </div>
+
+            <div class="card score-card">
+                <h3>Community Score</h3>
+
+                <div class="score-ring">
+                    <svg viewBox="0 0 120 120">
+                        <circle class="ring-track"
+                                cx="60" cy="60" r="50"/>
+                        <circle class="ring-progress"
+                                cx="60" cy="60" r="50"
+                                stroke="#818cf8"
+                                pathLength="100"
+                                stroke-dasharray="{{ community_score }} 100"
+                                style="{% if community_score == 0 %}opacity:0{% endif %}"/>
+                    </svg>
+
+                    <div class="score-content">
+                        <span class="score-number">{{ community_score }}</span>
+                        <span class="score-label">OUT OF 100</span>
+                    </div>
+                </div>
+
+                <span class="muted">Community documentation</span>
             </div>
 
         </div>
 
-        <h3>Repository Health Checks</h3>
+        <div class="stats">
+            <div class="card">
+                <div class="stat-number" style="color: #34d399">
+                    {{ result.checks.values() | select | list | length }}/{{ result.checks | length }}
+                </div>
+                <span class="muted">Health checks passed</span>
+            </div>
 
-        {% for name, passed in result.checks.items() %}
+            <div class="card">
+                <div class="stat-number" style="color: #fbbf24">
+                    {{ result.recommendations | length + community_recommendations | length }}
+                </div>
+                <span class="muted">Improvements available</span>
+            </div>
+        </div>
 
-        <div class="check">
+        <div class="card">
+            <h3>Repository Health Checks</h3>
 
-            <span>{{ name }}</span>
+            {% for name, passed in result.checks.items() %}
+                <div class="check">
+                    <span>{{ name }}</span>
 
-            {% if passed %}
-                <span class="success">✔ Passed</span>
+                    {% if passed %}
+                        <span class="status passed">✓ Passed</span>
+                    {% else %}
+                        <span class="status missing">✕ Missing</span>
+                    {% endif %}
+                </div>
+            {% endfor %}
+        </div>
+
+        {% if community_checks %}
+        <div class="card">
+            <h3>Security &amp; Community Checks</h3>
+
+            {% for name, passed in community_checks.items() %}
+                <div class="check">
+                    <span>{{ name }}</span>
+
+                    {% if passed %}
+                        <span class="status passed">✓ Passed</span>
+                    {% else %}
+                        <span class="status missing">✕ Missing</span>
+                    {% endif %}
+                </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <div class="card">
+            <h3>Recommendations</h3>
+
+            {% for recommendation in result.recommendations %}
+                <div class="recommendation">
+                    <span class="arrow">→</span>
+                    {{ recommendation }}
+                </div>
             {% else %}
-                <span class="missing">✖ Missing</span>
-            {% endif %}
+                <p style="color: #34d399">All basic checks passed!</p>
+            {% endfor %}
 
+            <h3>Community Recommendations</h3>
+
+            {% for recommendation in community_recommendations %}
+                <div class="recommendation">
+                    <span class="arrow">→</span>
+                    {{ recommendation }}
+                </div>
+            {% else %}
+                <p style="color: #34d399">All community checks passed!</p>
+            {% endfor %}
+
+            <p class="disclaimer">
+                These scores measure basic repository structure
+                and community documentation in the root directory.
+                They do not measure code quality or detect
+                security vulnerabilities.
+            </p>
         </div>
 
-        {% endfor %}
+    </section>
 
-    </div>
+    {% else %}
 
-    <div class="card">
+    <section class="features">
 
-        <h3>Recommendations</h3>
-
-        {% for recommendation in result.recommendations %}
-
-        <div class="recommendation">
-            {{ recommendation }}
+        <div class="feature">
+            <div class="feature-icon">🛡️</div>
+            <h3>Repository Health</h3>
+            <p>
+                Check essential project files and discover
+                missing repository documentation.
+            </p>
         </div>
 
-        {% else %}
+        <div class="feature">
+            <div class="feature-icon">👥</div>
+            <h3>Community Standards</h3>
+            <p>
+                Check contribution guidelines, security policies
+                and other community documents.
+            </p>
+        </div>
 
-        <p class="success">
-            All basic checks passed!
-        </p>
+        <div class="feature">
+            <div class="feature-icon">⚡</div>
+            <h3>Instant Insights</h3>
+            <p>
+                Get clear scores and actionable recommendations
+                without installing any software.
+            </p>
+        </div>
 
-        {% endfor %}
-
-        <p class="subtitle">
-            This score measures basic repository structure,
-            not code quality or security.
-        </p>
-
-    </div>
+    </section>
 
     {% endif %}
 
-    <footer>
-        RepoGuard · MIT License
-        <br><br>
-        Developed by Cemreylm
-        <br><br>
-        <a href="https://github.com/Cemreylm/RepoGuard">
-            View on GitHub
-        </a>
-    </footer>
+</main>
 
-</div>
+<footer>
+    <strong>RepoGuard</strong> · Open Source · MIT License
+    <br>
+    Developed by
+    <a href="https://github.com/Cemreylm">Cemreylm</a>
+    <br>
+    <a href="https://github.com/Cemreylm/RepoGuard">
+        View Source Code
+    </a>
+</footer>
+
+<script>
+    const form = document.getElementById("analyzeForm");
+    const button = document.getElementById("analyzeButton");
+    const spinner = document.getElementById("spinner");
+    const buttonText = document.getElementById("buttonText");
+    const formStatus = document.getElementById("formStatus");
+
+    form.addEventListener("submit", function () {
+        button.disabled = true;
+        spinner.style.display = "inline-block";
+        buttonText.textContent = "Analyzing...";
+        formStatus.textContent = "Fetching repository data from GitHub...";
+    });
+
+    window.addEventListener("pageshow", function () {
+        button.disabled = false;
+        spinner.style.display = "none";
+        buttonText.textContent = "Analyze Repository →";
+        formStatus.textContent =
+            "Free to use · No account required · Public repositories";
+    });
+
+    const report = document.getElementById("report");
+
+    if (report) {
+        report.scrollIntoView({ block: "start" });
+    }
+</script>
 
 </body>
 </html>

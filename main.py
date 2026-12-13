@@ -1,18 +1,47 @@
 
+from urllib.parse import urlparse
 from repoguard.github_api import analyze_github_repository
+
+
+def parse_github_url(url):
+    parsed = urlparse(url.strip())
+
+    if parsed.scheme not in ("http", "https"):
+        return None
+
+    if parsed.netloc.lower() != "github.com":
+        return None
+
+    parts = parsed.path.strip("/").split("/")
+
+    if len(parts) != 2 or not all(parts):
+        return None
+
+    owner, repo = parts
+
+    if repo.endswith(".git"):
+        repo = repo[:-4]
+
+    if not repo:
+        return None
+
+    return owner, repo
 
 
 def main():
     print("================================")
-    print("       REPOGUARD v0.4"
+    print("       REPOGUARD v0.5")
     print("================================")
 
-    owner = input("GitHub username: ").strip()
-    repo = input("Repository name: ").strip()
+    url = input("Enter GitHub repository URL: ")
 
-    if not owner or not repo:
-        print("Username and repository name are required.")
+    result = parse_github_url(url)
+
+    if result is None:
+        print("Invalid GitHub repository URL.")
         return
+
+    owner, repo = result
 
     analyze_github_repository(owner, repo)
 
